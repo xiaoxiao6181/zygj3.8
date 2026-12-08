@@ -59,6 +59,30 @@
             margin-top: .2rem;
         }
         .confirm { background-color: #0084FF !important; }
+        .sign_up_list .newinput {
+            display: -webkit-box !important;
+            display: flex !important;
+            -webkit-box-align: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        .sign_up_list .newinput .input-text {
+            width: 1.3rem !important;
+            min-width: 1.3rem !important;
+            max-width: 1.3rem !important;
+            height: 0.3rem !important;
+            line-height: 0.3rem !important;
+            white-space: nowrap !important;
+            overflow: hidden;
+            flex: 0 0 1.3rem !important;
+            font-size: 0.12rem !important;
+            text-align: right;
+        }
+        .sign_up_list .newinput input {
+            flex: 1 1 auto;
+            width: auto !important;
+            min-width: 0 !important;
+        }
     </style>
 </head>
 <body>
@@ -73,6 +97,13 @@
                                    data-i18n-placeholder="reg.namePlaceholder" 
                                    placeholder="姓名" 
                                    id="name">
+                        </li>
+                        <li class="newinput idcard-row">
+                            <span class="input-text" data-i18n="realMe.labelIdCardNumber">身份证/护照号</span>
+                            <input type="text" 
+                                   data-i18n-placeholder="realMe.placeholderIdCardNumber" 
+                                   placeholder="请输入您的有效证号码" 
+                                   id="idcard">
                         </li>
                         <li class="newinput">
                             <span class="input-text" data-i18n="reg.username">用户名:</span>
@@ -174,7 +205,7 @@
             // 注册按钮点击
             $('#reg_btn').click(function() {
                 const name = $('#name').val().trim();
-                // const idcard = $('#idcard').val().trim();
+                const idcard = $('#idcard').val().trim();
                 const phone = $('#phone').val().trim();
                 const password = $('#password').val().trim();
                 const confirm_password = $('#confirm_password').val().trim();
@@ -187,6 +218,14 @@
                     msg(I18n.t('common.prompt'), I18n.t('reg.validation.nameRequired'), 1);
                     return;
                 }
+                if (!idcard) {
+                    msg(I18n.t('common.prompt'), I18n.t('reg.validation.idCardRequired'), 1);
+                    return;
+                }
+				if (!isValidAlphanumeric(idcard)) {
+					msg(I18n.t('common.prompt'), I18n.t('reg.validation.idcardInvalid'), 1);
+					return;
+				}
                 if (!phone) {
                     msg(I18n.t('common.prompt'), I18n.t('reg.validation.usernameRequired'), 1);
                     return;
@@ -245,7 +284,7 @@
                 const options = {
                     phone,
                     name,
-                    // idcard,
+                    idcard,
                     password,
                     // password2,
                     confirm_password,
