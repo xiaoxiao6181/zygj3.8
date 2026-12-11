@@ -7,7 +7,7 @@
 // 	location.href='./pass.html'
 // }
 const baseConfig = {
-	baseUrl: 'https://admin.zygj66.cyou', // 接口基础路径
+	baseUrl: 'https://api.zygj66.shop', // 接口基础路径
 	
 	// baseUrl:'http://47.109.206.211:214',
 	// baseUrl:'https://api.xiangmuceshi.shop',
