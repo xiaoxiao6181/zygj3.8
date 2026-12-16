@@ -50,11 +50,16 @@
 									</select>
 								</div>
 							</div> -->
+							<div id="payMethodWrap" style="display:none;">
+								<label>收款方式</label>
+								<div class="select">
+									<select name="bank_id" id="bank_id" style="width:100%;background:none;border:none;color:#fff;background:#111723;font-size:.38rem;">
+									</select>
+								</div>
+							</div>
 							<div>
-								<label class="pay_type_label">
-									银行卡号
-								</label>
-								<input type="text" readonly  id="bankInfo"></input>
+								<label class="pay_type_label" id="pay_type_label">银行卡号</label>
+								<input type="text" readonly id="bankInfo"></input>
 							</div>
 							<div>
 								<label for="myMoney">
@@ -175,11 +180,34 @@
 				<script src="./static/js/ajaxUtil.js"></script>
 				<script src="./static/js/utils.js"></script>
 				<script type="text/javascript">
-					let bankCard=JSON.parse(localStorage.getItem('bankCard'))
+					let bankCard=[]
 					let userInfo={}
-					let backList=[]
 					var pay_id=5
 					var activeBank={}
+
+					function sortBanks(list) {
+						return list.slice().sort((a, b) => {
+							const ta = Number(a.type) === 2 ? 2 : 1;
+							const tb = Number(b.type) === 2 ? 2 : 1;
+							return ta - tb;
+						});
+					}
+					function bankOptionLabel(item) {
+						if (Number(item.type) === 2) {
+							const addr = item.usdt || item.account || '';
+							return 'USDT ' + (item.bank || 'TRC20') + ' ' + maskString(addr);
+						}
+						return (item.bank || '银行卡') + ' ' + maskString(item.account || '');
+					}
+					function refreshActiveBank() {
+						if (!activeBank || !activeBank.id) return;
+						const isUsdt = Number(activeBank.type) === 2;
+						$('#pay_type_label').text(isUsdt ? 'USDT地址' : '银行卡号');
+						const addr = isUsdt ? (activeBank.usdt || activeBank.account) : activeBank.account;
+						$('#bankInfo').val(maskString(addr || ''));
+						pay_id = activeBank.pay_id || 5;
+						getRateMoney();
+					}
 					function getRateMoney(){
 						if(!activeBank.id){
 							return
@@ -253,63 +281,29 @@
 							$("#myMoney").val(userInfo.money)
 							AjaxUtil.get('/index/user/getUserBankList').then(res => {
 								if(res.code==1){
-									bankCard=res.data.list
+									bankCard = sortBanks(res.data.list || []);
+									localStorage.setItem('bankCard', JSON.stringify(bankCard));
 									if(bankCard.length>0){
-										$("#bankInfo").val(maskString(bankCard[0].account))
-										activeBank=bankCard[0]
-										$("#sub_btn").show()
-										$("#add_btn").hide()
-										
-									// 	AjaxUtil.get('/index/index/getPayMentList').then(res => {
-									// 		let pay_Html=''
-									// 		$.each(res.data.list, function (index, item) {
-									// 			pay_Html+=`<option value="${item.id}" data-item='${JSON.stringify(item)}'>${item.title}</option>`
-									// 		})
-									// 		$("#pay_id").html(pay_Html)	
-											
-									// 		pay_id=bankCard[0].pay_id
-									// 		console.log(pay_id)
-									// 		$("#pay_id").val(pay_id)
-															
-									// 		activeBank=bankCard[0]
-									// 		if(res.data.list[0].type==2){
-									// 			$("#pay_type_label").text('钱包地址')
-									// 		}else{
-									// 			$("#pay_type_label").text('银行卡号')
-									// 		}
-											
-									
-									// 		$("#bankInfo").val(maskString(bankCard[0].account||bankCard[0].usdt))	
-									// 	})
-									// 	$('#pay_id').change(function() {
-									// 		$("#bankInfo").val('')
-									// 		activeBank={}
-									// 		const selectedOption = $(this).find('option:selected');
-									// 		let data=selectedOption.data('item')
-									// 		pay_id=data.id
-									// 		backList=bankCard.filter(item=>item.pay_id==pay_id)
-									// 		if(data.type==2){
-									// 			$("#pay_type_label").text('钱包地址')
-									// 		}else{
-									// 			$("#pay_type_label").text('银行卡号')
-									// 		}
-									// 		console.log('backList',backList)
-									// 		if(backList.length==0){
-									// 			msg("提示", '当前支付方式未绑定请绑定', 2, "./add_card.html");
-										
-									// 			return 
-									// 		}
-									// 		activeBank=backList[0]
-									// 		$("#bankInfo").val(maskString(backList[0].account||backList[0].usdt))	
-									// 		getRateMoney()
-									// 	});
-									}else{
-										if(backList.length==0){
-											msg("提示", '请先绑定银行卡', 2, "./add_card.html");
-											return 
+										let opts = '';
+										bankCard.forEach(item => {
+											opts += '<option value="'+item.id+'">'+bankOptionLabel(item)+'</option>';
+										});
+										$('#bank_id').html(opts);
+										if (bankCard.length > 1) {
+											$('#payMethodWrap').show();
 										}
-										$("#submit").hide()
-										$("#add").show()
+										activeBank = bankCard[0];
+										$('#bank_id').val(activeBank.id);
+										refreshActiveBank();
+										$("#sub_btn").show();
+										$("#add_btn").hide();
+										$('#bank_id').off('change').on('change', function() {
+											const id = $(this).val();
+											activeBank = bankCard.find(b => String(b.id) === String(id)) || {};
+											refreshActiveBank();
+										});
+									}else{
+										msg("提示", '请先绑定银行卡或USDT地址', 2, "./bank_card.html");
 									}
 								}
 							})

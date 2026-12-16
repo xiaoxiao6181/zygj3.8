@@ -45,14 +45,19 @@
                     </div>
                     <div class="f_content">
                         <div class="addbank">
-                            <a href="https://line.me/ti/p/9YACSpNQuN" class="kefu" target="_blank">
+                            <a href="https://line.me/ti/p/9YACSpNQuN" class="kefu" id="l_modifyBankWrap" target="_blank" style="display:none;">
                                 <button type="button" class="el-button el-button--danger" id="l_modifyBankBtn">
                                     <span data-i18n="bank_card.modifyHint">修改银行卡请联系在线客服</span>
                                 </button>
                             </a>
-                            <a href="./add_card.html">
+                            <a href="./add_card.html" id="l_addBankWrap">
                                 <button type="button" class="el-button el-button--danger" id="l_addBankBtn">
                                     <span data-i18n="bank_card.bindBankCard">绑定银行卡</span>
+                                </button>
+                            </a>
+                            <a href="./add_usdt.html" id="l_addUsdtWrap">
+                                <button type="button" class="el-button el-button--danger" id="l_addUsdtBtn" style="margin-top:.2rem;">
+                                    <span data-i18n="bank_card.bindUsdt">绑定USDT地址</span>
                                 </button>
                             </a>
                         </div>
@@ -133,28 +138,33 @@
             // 更新按钮文本
             $('#l_modifyBankBtn span').text(I18n.t('bank_card.modifyHint'));
             $('#l_addBankBtn span').text(I18n.t('bank_card.bindBankCard'));
+            $('#l_addUsdtBtn span').text(I18n.t('bank_card.bindUsdt'));
             
             // 显示加载中
             $('#banklist').html('<div class="loading">' + I18n.t('bank_card.loading') + '</div>');
             
             AjaxUtil.get('/index/user/getUserBankList').then(res => {
                 if(res.code == 1 && res.data && res.data.list) {
-                    localStorage.setItem('bankCard', JSON.stringify(res.data.list));
-                    
-                    if (res.data.list.length > 0) {
-						$(".addbank").hide()
+                    const list = res.data.list;
+                    localStorage.setItem('bankCard', JSON.stringify(list));
+                    const hasBank = list.some(item => Number(item.type) !== 2);
+                    const hasUsdt = list.some(item => Number(item.type) === 2);
+                    $('#l_addBankWrap').toggle(!hasBank);
+                    $('#l_addUsdtWrap').toggle(!hasUsdt);
+                    $('#l_modifyBankWrap').toggle(hasBank);
+
+                    if (list.length > 0) {
                         let banklistStr = '';
-                        res.data.list.forEach(item => {
-                            // 根据类型显示不同的信息
-							const bankText = item.type == 2 ?  '' :  (item.bank);
-                            const displayText = item.type == 2 ? 
-                                (maskString(item.usdt) || I18n.t('bank_card.walletAddress')) : 
+                        list.forEach(item => {
+                            const isUsdt = Number(item.type) === 2;
+                            const addr = item.usdt || item.account || '';
+                            const bankText = isUsdt ? ('USDT · ' + (item.bank || 'TRC20')) : (item.bank || '');
+                            const displayText = isUsdt ?
+                                (maskString(addr) || I18n.t('bank_card.walletAddress')) :
                                 (maskString(item.account) || I18n.t('bank_card.cardNumber'));
-                            
-                            const nameText = item.type == 2 ? 
-                                (item.name || '') : 
+                            const nameText = isUsdt ?
+                                I18n.t('bank_card.usdtTag') :
                                 (item.name || I18n.t('bank_card.name'));
-                            
                             banklistStr += `<ul class="f_withdraw">
                                 <li class="banklist">
                                     <span>${bankText} ${displayText}</span>
@@ -163,7 +173,6 @@
                                 </li>
                             </ul>`;
                         });
-                        
                         $('#banklist').html(banklistStr);
                     } else {
                         $('#banklist').html('<div class="no-data">' + I18n.t('bank_card.noBankCards') + '</div>');
